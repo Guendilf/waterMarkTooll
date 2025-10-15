@@ -1,0 +1,47 @@
+/* bigger label in TextArea */
+.drop-panel label{
+    font-size: 1.3rem;
+}
+
+span.header{
+    font-size: 1.3rem;
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.output-span {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.file-card {
+    transition: all 0.2s ease;
+}
+
+.file-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15) !important;
+}
+
+.delete-all-btn {
+    transition: all 0.2s ease;
+}
+
+.delete-all-btn:hover {
+    transform: scale(1.05);
+}
+
+.drop-panel {
+    transition: all 0.3s ease;
+}
+
+.drop-panel:hover {
+    border-color: #007bff !important;
+    background-color: #f8f9fa !important;
+}
+
+.slider-value {
+    text-align: center;
+    margin-top: -20px; /* hebt es über den Slider */
+    font-weight: bold;
+}
