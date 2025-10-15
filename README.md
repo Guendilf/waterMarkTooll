@@ -1,3 +1,11 @@
+# Starting WebApplication
+1. gradle -> Tasks -> build -> build
+2. gradle -> Tasks -> python -> pipinstall
+3. gradle -> Tasks -> application -> runServer
+4. gradle -> Tasks -> application -> runFrontend
+5. Goto http://localhost:3000/
+
+
 ## Gradle Tasks
 
 ### Resource Processing
