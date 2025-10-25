@@ -5,22 +5,20 @@ import io.kvision.CoreModule
 import io.kvision.BootstrapModule
 import io.kvision.BootstrapCssModule
 import io.kvision.core.*
-import io.kvision.form.FormMethod
+import io.kvision.form.Form
 import io.kvision.form.FormPanel
 import io.kvision.form.check.CheckBox
 import io.kvision.form.number.Range
+import io.kvision.form.text.Text
 import io.kvision.form.text.TextArea
 import io.kvision.form.text.textArea
 import io.kvision.module
 import io.kvision.startApplication
-import io.kvision.form.text.textInput
 import io.kvision.html.*
 import io.kvision.panel.*
-import io.kvision.types.KFile
 import io.kvision.utils.auto
 import io.kvision.utils.perc
 import io.kvision.utils.px
-import io.kvision.utils.rem
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.*
@@ -32,7 +30,6 @@ import org.w3c.fetch.RequestCredentials
 import org.w3c.fetch.RequestInit
 import org.w3c.fetch.SAME_ORIGIN
 import org.w3c.files.File
-import org.w3c.files.FileList
 import org.w3c.files.get
 import org.w3c.xhr.FormData
 
@@ -64,7 +61,9 @@ val AppScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 data class InputFormData(
     var cover: String? = null,
     var water: String? = null,
-    var watermarked: String? = null
+    var watermarked: String? = null,
+    var imgWidth: String? = null,
+    var imgHeight: String? = null
 )
 
 
@@ -94,12 +93,12 @@ class App : Application() {
                     tab("Extracting text watermark"){
                         add(decodeing("Text"))
                     }
-                    tab("Text Watermarking"){
+                    tab("Image Watermarking"){
                         add(imgWatermarkingTab())
                     }
-//                    tab("Extracting text watermark"){
-//                        add(decodeing("Image"))
-//                    }
+                    tab("Extracting image watermark"){
+                        add(decodeing("Image"))
+                    }
                     tab("Watermark machine data"){
                         add(maschineWatermarkingTab())
                     }
@@ -239,13 +238,18 @@ class App : Application() {
                             //form data
                             val formDataC = formPanelCover.getData()
                             val formDataW = formPanelWattermark.getData()
-
+                            console.log("data loaded from forms")
+                            console.log(formDataC)
+                            console.log(formDataW)
+                            console.log(uploadedCoverFile)
+                            console.log(uploadedWatermarkFile)
                             val combinedData = DataInput(
                                 cover = formDataC.cover,
                                 watermark = formDataW.water,
                                 coverFilePath = uploadedCoverFile,//?.firstOrNull()?.name
                                 watermarkFilePath = uploadedWatermarkFile
                             )
+                            console.log("Combined Data:", combinedData)
                             //checkbox data
                             val options = Methods(
                                 unicodeEmbedding = textCheckboxes["unicodeEmbedding"]?.value ?: false,
@@ -333,7 +337,22 @@ class App : Application() {
                     dragAndDrop("Watermarked"){ uploadedWatermarkedFile = it }
                 })
             }
+            //user Input for image size
+            val widthInput = Text(label = "Width").apply {
+                type = InputType.NUMBER
+                placeholder = "Enter width"
+            }
 
+            val heightInput = Text(label = "Height").apply {
+                type = InputType.NUMBER
+                placeholder = "Enter height"
+            }
+            if (decodingType == "Image") {
+                add(HPanel(spacing = 8).apply {
+                    add(widthInput)
+                    add(heightInput)
+                })
+            }
 
             add(HPanel(spacing = 16).apply {
                 formPanelCover.width = 80.perc
@@ -343,7 +362,21 @@ class App : Application() {
                 onClick {
                     AppScope.launch {
                         try {
-                            val response = window.fetch("http://localhost:8080/decode$decodingType", RequestInit(
+                            var url = "http://localhost:8080/decode$decodingType"
+                            if (decodingType=="Image"){
+                                val width = widthInput.value?.toIntOrNull() ?: 0
+                                val height = heightInput.value?.toIntOrNull() ?: 0
+
+                                if (width <= 0) {
+                                    outputContainer.removeAll()
+                                    outputContainer.add(Span("Ungültige Parameter! Width > 0"))
+                                    throw (Exception("Ungültige Parameter! Width > 0"))
+                                }
+
+
+                                url = "http://localhost:8080/decode$decodingType?width=$width&height=$height"
+                            }
+                            val response = window.fetch(url, RequestInit(
                                 method = "GET",
                                 headers = Headers().apply {
                                     append("Content-Type", "application/json")
@@ -356,11 +389,33 @@ class App : Application() {
                                 val results = Json.decodeFromString<List<DecodeResult>>(data)
 
                                 outputContainer.removeAll()
+                                delay(500)
                                 results.forEach { entry ->
-                                    outputContainer.add(
-                                        Span("${entry.methode}: ${entry.result}"){
-                                            addCssClass("output-span")
-                                        })
+//                                    outputContainer.add(
+//                                        Span("${entry.methode}: ${entry.result}"){
+//                                            addCssClass("output-span")
+//                                        })
+                                    console.log(entry)
+                                    if (decodingType == "Image") {
+                                        val imageContainer = Div {
+                                            addCssClass("image-result")
+                                            add(Span(entry.methode) {
+                                                addCssClass("image-label")
+                                            })
+                                            console.log("Image URL: ${entry.result}")
+                                            add(Image(src = "http://localhost:8080/getImage?path=${entry.result}") {
+                                                addCssClass("decoded-image")
+                                            })
+                                        }
+                                        outputContainer.add(imageContainer)
+                                    } else {
+                                        // Standard: Textausgabe
+                                        outputContainer.add(
+                                            Span("${entry.methode}: ${entry.result}") {
+                                                addCssClass("output-span")
+                                            }
+                                        )
+                                    }
                                 }
 
                             } else {

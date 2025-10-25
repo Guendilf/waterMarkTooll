@@ -128,24 +128,24 @@ fun imgWatermarkingTab():Component{
         button("Analyse"){
             onClick {
                 AppScope.launch {
+                    console.log("Starting analysis...")
                     try {
                         //form data
                         val formDataC = formPanelCover.getData()
                         val formDataW = formPanelWattermark.getData()
-
                         val combinedData = DataInput(
-                            cover = formDataC.cover,
-                            watermark = formDataW.water,
+                            cover = null,//formDataC.cover,
+                            watermark = null,//formDataW.water,
                             coverFilePath = uploadedCoverFile,//?.firstOrNull()?.name
                             watermarkFilePath = uploadedWatermarkFile
                         )
                         //checkbox data
-                        val options = MethodsMasch(
-                            le = maschCheckboxes["lsb"]?.value ?: false,
-                            dqc = maschCheckboxes["openStego"]?.value ?: false,
-                            dsqc = maschCheckboxes["dct"]?.value ?: false,
-                            snow = maschCheckboxes["hamidi"]?.value ?: false,
-                            unicode = maschCheckboxes["jia"]?.value ?: false,
+                        val options = MethodsImg(
+                            lsb = maschCheckboxes["lsb"]?.value ?: false,
+                            openStego = maschCheckboxes["openStego"]?.value ?: false,
+                            dct = maschCheckboxes["dct"]?.value ?: false,
+                            hamidi = maschCheckboxes["hamidi"]?.value ?: false,
+                            jia = maschCheckboxes["jia"]?.value ?: false,
                         )
                         val pref = UserPreferences(
                             invisibility = (invisibility.value?.toDouble() ?: 0.0) / 100.0,
@@ -154,7 +154,7 @@ fun imgWatermarkingTab():Component{
                         )
 
                         val jsonBody = Json.encodeToString(
-                            MachFunRequest(
+                            ImgFunRequest(
                                 input = combinedData,
                                 options = options,
                                 pref = pref
@@ -197,7 +197,7 @@ fun imgWatermarkingTab():Component{
 
                     } catch (e: Exception) {
                         val stack = e.stackTraceToString()
-                        print(stack)
+                        console.error(stack)
                     }
                 }
             }

@@ -221,11 +221,11 @@ private fun embedBit(
  * Decoding of [embeddArnold]
  * @param img (Array<DoubleArray>): The image channel that carries the watermark
  * @param blockSize (Int): Blocksize to divide [img] for efficient DCT
- * @param watermarkSize (Int): Size of the watermark to be extracted [watermarkSize] x [watermarkSize]]
+ * @param watermarkWidth (Int): Size of the watermark to be extracted [watermarkWidth] x [watermarkWidth]]
  * @param position (Int?): which position to extract in block. If null, all positions are used to calculate the average value
  * @return Array<IntArray> the extracted watermark bits
  */
-fun decodeArnold(watermarkedCover: Array<DoubleArray>, blockSize:Int=8, watermarkSize:Int, position:List<Int>?=null): Array<IntArray> {
+fun decodeArnold(watermarkedCover: Array<DoubleArray>, blockSize:Int=8, watermarkWidth:Int, position:List<Int>?=null, watermarkOrigHeight:Int?=null): Array<IntArray> {
     val img = dct2d(watermarkedCover, blockSize, compression=false)
     //decode all watermark bits
     val blockList = splitIntoBlocks(img, blockSize)
@@ -253,7 +253,8 @@ fun decodeArnold(watermarkedCover: Array<DoubleArray>, blockSize:Int=8, watermar
         count++
     }
 
-    val watermarkBitCount = watermarkSize * watermarkSize //size of watermark
+    val watermarkHeight: Int = if (watermarkOrigHeight == null) watermarkWidth else watermarkOrigHeight
+    val watermarkBitCount = watermarkHeight * watermarkWidth //size of watermark
     val buckets = List(watermarkBitCount) { mutableListOf<Int>() }
 
     //if watermark was embedded multiple times calculate the avg value
@@ -268,10 +269,10 @@ fun decodeArnold(watermarkedCover: Array<DoubleArray>, blockSize:Int=8, watermar
     }
 
     //transform the flatten 1D array to 2D
-    val watermark = Array(watermarkSize) { IntArray(watermarkSize) }
-    for (y in 0 until watermarkSize) {
-        for (x in 0 until watermarkSize) {
-            val index = y * watermarkSize + x
+    val watermark = Array(watermarkHeight) { IntArray(watermarkWidth) }
+    for (y in 0 until watermarkHeight) {
+        for (x in 0 until watermarkWidth) {
+            val index = y * watermarkWidth + x
             watermark[y][x] = resultBits[index]
         }
     }
@@ -944,10 +945,10 @@ fun decodeJia(watermarkedPath: String, scale: Double=32.0, orig_width: Int, orig
         //println("Es sind $repetitions Wiederholungen vorhanden")
     }
 
-    val outputPath: String
+    var outputPath = "src/main/resources/DWT/jia/extracted.png"
     if (output != null) {
         outputPath = output
-    } else outputPath = "src/main/resources/DWT/jia/extracted.png"
+    }
 
     if (channel==0) {
         val sumR = IntArray(pixelCount)
@@ -1435,12 +1436,12 @@ fun startImageWatermarking(
     var result:String=""
     when(allOptions){
         MethodsImg(lsb=true) -> {
-            val newChannel = embedLSB(coverImg.channel2, watermark2D) //TODO: implement LSB
+            val newChannel = embedLSB(coverImg.channel2, watermark2D, skip = 32)
             var watermarkedImage = ImageChannels(coverImg.channel1, newChannel, coverImg.channel3, ColorSpace.RGB)
             saveColorImage(watermarkedImage, outputPath)
         }
         MethodsImg(openStego =true) -> {
-            result = useOpenstego(cover.coverFile.absolutePath, currentWatermark.watermarkFile.absolutePath, output = outputPath) //TODO: implement LSB
+            result = useOpenstego(cover.coverFile.absolutePath, currentWatermark.watermarkFile.absolutePath, output = outputPath)
         }
         MethodsImg(dct=true) -> {
             val newChannel = embeddArnold(coverImg.channel2, watermark2D, positions = listOf(10))

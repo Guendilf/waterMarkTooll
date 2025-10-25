@@ -502,6 +502,10 @@ fun csvAutoDecode(csvPath: String?=null,): MutableList<Pair<String, String>> {
         result.add(Pair("DQC", bitToString(dqc.joinToString(""))))
     }
 
+    if (result.isNotEmpty()){
+        return result
+    }
+
     // test if txt method have something embedded
     val tmpFile = createTempFile(suffix = ".txt").toFile()
     val tmpFileSnow = deleteLastDelimiter(tmpFile)

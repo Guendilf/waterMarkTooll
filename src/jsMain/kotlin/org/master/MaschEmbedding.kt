@@ -136,8 +136,8 @@ fun maschineWatermarkingTab():Component{
                         val formDataW = formPanelWattermark.getData()
 
                         val combinedData = DataInput(
-                            cover = formDataC.cover,
-                            watermark = formDataW.water,
+                            cover = null,//formDataC.cover,
+                            watermark = null,//formDataW.water,
                             coverFilePath = uploadedCoverFile,//?.firstOrNull()?.name
                             watermarkFilePath = uploadedWatermarkFile
                         )
@@ -164,7 +164,7 @@ fun maschineWatermarkingTab():Component{
                                 pref = pref
                             )
                         )
-                        window.fetch("http://localhost:8080//maschfun", RequestInit(
+                        window.fetch("http://localhost:8080//maschFun", RequestInit(
                             method = "POST",
                             headers = Headers().apply {
                                 append("Content-Type", "application/json")
